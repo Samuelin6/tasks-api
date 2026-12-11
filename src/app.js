@@ -1,4 +1,7 @@
+const path = require('path');
 const express = require('express');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 
 const { createDatabase } = require('./config/database');
 const { createTaskRepository } = require('./repositories/taskRepository');
@@ -18,6 +21,10 @@ function createApp({ db = createDatabase() } = {}) {
   const repository = createTaskRepository(db);
   const service = createTaskService(repository);
   const controller = createTaskController(service);
+
+  const openapi = YAML.load(path.join(__dirname, '..', 'docs', 'openapi.yaml'));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openapi));
+  app.get('/api-docs.json', (req, res) => res.json(openapi));
 
   app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
   app.use('/api/tasks', createTaskRoutes(controller));
