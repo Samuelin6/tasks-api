@@ -1,0 +1,131 @@
+openapi: 3.0.3
+info:
+  title: Tasks API
+  version: 1.0.0
+  description: API REST para gestionar tareas (CRUD) con validaciones y errores en JSON.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Tasks
+paths:
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      summary: Lista todas las tareas
+      responses:
+        '200':
+          description: Lista de tareas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Task' }
+    post:
+      tags: [Tasks]
+      summary: Crea una tarea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskInput' }
+      responses:
+        '201':
+          description: Tarea creada
+          headers:
+            Location:
+              schema: { type: string }
+              description: URL de la tarea creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      tags: [Tasks]
+      summary: Obtiene una tarea por id
+      responses:
+        '200':
+          description: Tarea encontrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Tasks]
+      summary: Actualiza (reemplaza) una tarea existente
+      description: >
+        Reemplazo completo. `title` es obligatorio; si se omiten `description` o
+        `isCompleted` toman sus valores por defecto (null y false).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaskInput' }
+      responses:
+        '200':
+          description: Tarea actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Task' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Tasks]
+      summary: Elimina una tarea
+      responses:
+        '204': { description: Tarea eliminada (sin contenido) }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  schemas:
+    TaskInput:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200, example: Preparar la demo }
+        description: { type: string, nullable: true, maxLength: 1000, example: Revisar endpoints y pruebas }
+        isCompleted: { type: boolean, default: false, example: false }
+    Task:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        title: { type: string, example: Preparar la demo }
+        description: { type: string, nullable: true, example: Revisar endpoints y pruebas }
+        isCompleted: { type: boolean, example: false }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: El cuerpo de la petición no es válido }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: title }
+                  message: { type: string, example: title no puede estar vacío }
+  responses:
+    BadRequest:
+      description: Body o parámetro inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: La tarea no existe
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: NOT_FOUND, message: No existe una tarea con id 99 }
